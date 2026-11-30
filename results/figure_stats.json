@@ -1,0 +1,10 @@
+{
+ "offset_pre_season": -1.55375,
+ "offset_in_season": 0.504125,
+ "offset_off_season": -0.2690975609756098,
+ "dcost_in_season": -0.33429166666666665,
+ "dcost_off_season": 0.007953488372093023,
+ "dcost_surge": -0.38072352985695906,
+ "dcost_normal": 0.0586582540543205,
+ "share_in_season_savings": 1.04452545241505
+}

@@ -1,0 +1,9 @@
+# Core (simulator, beliefs, rules, PPO in numpy, evaluation)
+numpy>=1.24
+scipy>=1.10
+# Figures
+matplotlib>=3.7
+# Only for rebuilding real/ from the raw UCI Online Retail II file (real_data.py)
+pandas>=2.0
+openpyxl>=3.1
+# Tested with Python 3.13, numpy 2.5, scipy 1.18, matplotlib 3.11, pandas 3.0, openpyxl 3.1.
