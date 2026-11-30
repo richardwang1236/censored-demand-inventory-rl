@@ -457,8 +457,4 @@ No license has been chosen for the code yet; please contact the authors before r
 
 ## AI use
 
-We used an AI assistant (Claude, Anthropic) in this project. The authors chose the problem, framed the research
-questions and decided which directions to pursue, including the seasonal setting, the compared methods and the
-real-data evaluation. The assistant proposed many of the candidate methods, wrote the simulation, training,
-data-processing and evaluation code, ran the experiments and drafted the report. The authors reviewed all results
-and are responsible for the conclusions.
+We used an AI assistant (Claude, Anthropic) in this project. The authors chose the problem, formulated the research questions, and made methodological decisions, including the seasonal setting, the methods to compare, and the real-data evaluation. The AI assistant generated code, ran experiments, collected results, and assisted with LaTeX formatting. The authors reviewed and tested the code.  The authors take full responsibility for the accuracy of the code, the results, and the conclusions.
