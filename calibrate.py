@@ -10,18 +10,26 @@ The calibrated prior box for (q, mu) = 5th-95th percentiles of the fitted per-it
 Outputs: real/cfg_real.json (Cfg overrides) and real/traces.npz (val_D = 2010, test_D = 2011, both Jan 1 - Dec 9)."""
 import argparse, json, os
 import numpy as np
-from env import pmf_batch, DMAX
+from env import Cfg, pmf_batch, DMAX
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dir", default="real")
 ap.add_argument("--season", default="243-334", help="day-of-year window (Sep 1 - Nov 30 in a non-leap year)")
 ap.add_argument("--iters", type=int, default=60)
 ap.add_argument("--extra", default="{}", help="cost-structure overrides shared with the synthetic study (JSON)")
+ap.add_argument("--horizon", type=int, help="fixed replay horizon when calibrating without a test array")
 args = ap.parse_args()
 
 S = np.load(os.path.join(args.dir, "series.npz"), allow_pickle=True)
 D = S["D2010"].astype(np.int64)                 # n x 365 (Jan 1 - Dec 31, 2010)
 n, T = D.shape
+extra = json.loads(args.extra)
+has_test = "D2011" in S.files
+if args.horizon is None and not has_test:
+    ap.error("--horizon is required for a calibration-only archive")
+horizon = args.horizon if args.horizon is not None else S["D2011"].shape[1]
+if args.horizon is not None and not extra.get("warmup", Cfg.warmup) < extra.get("T", horizon) <= T:
+    ap.error("the horizon must include scored days and fit within the calibration trace")
 a, b = map(int, args.season.split("-"))
 doy = np.arange(T); ins = (doy >= a) & (doy < b)
 Dc = np.minimum(D, DMAX)
@@ -100,11 +108,13 @@ f = max(fits, key=lambda f: f["ll"])
 ql, qh = np.percentile(f["q"], [5, 95]); ml, mh = np.percentile(f["mu"], [5, 95])
 cfg = {"seasons": args.season, "p_ns": f["p_ns"], "p_ns_in": f["p_ns_in"], "p_sn": f["p_sn"], "surge_q": f["sq"], "surge_mu": f["smu"],
        "r": f["r"], "q_lo": float(max(ql, 0.01)), "q_hi": float(min(qh, 0.6)), "mu_lo": float(max(ml, 1.05)), "mu_hi": float(max(mh, ml + 0.5)),
-       "T": int(S["D2011"].shape[1])}
-cfg.update(json.loads(args.extra))
+       "T": int(horizon)}
+cfg.update(extra)
 json.dump(cfg, open(os.path.join(args.dir, "cfg_real.json"), "w"), indent=1)
 Tt = cfg["T"]
-np.savez(os.path.join(args.dir, "traces.npz"), val_D=D[:, :Tt], test_D=S["D2011"][:, :Tt].astype(np.int64),
-         q_fit=f["q"], mu_fit=f["mu"], gam=f["gam"].astype(np.float32))
+traces = dict(val_D=D[:, :Tt], q_fit=f["q"], mu_fit=f["mu"], gam=f["gam"].astype(np.float32))
+if has_test:
+    traces["test_D"] = S["D2011"][:, :Tt].astype(np.int64)
+np.savez(os.path.join(args.dir, "traces.npz"), **traces)
 print("calibrated cfg:", json.dumps(cfg))
 print(f"per-item q: median {np.median(f['q']):.3f} [{ql:.3f}, {qh:.3f}]  mu: median {np.median(f['mu']):.2f} [{ml:.2f}, {mh:.2f}]")

@@ -6,6 +6,7 @@ Sequences can be synthetic (make_sequences: 100 validation and 200 test item-yea
 (--traces file.npz with val_D and test_D arrays: validation = 2010, test = 2011)."""
 import argparse, json, os, time
 from collections import defaultdict
+from pathlib import Path
 import numpy as np
 from env import *
 from ppo_np import load_agent, softmax
@@ -17,20 +18,35 @@ ap.add_argument("--n_sku", type=int, default=50)
 ap.add_argument("--val_seeds", type=int, default=2)
 ap.add_argument("--test_seeds", type=int, default=4)
 ap.add_argument("--traces", default="", help="npz with val_D, test_D (real demand traces) instead of synthetic sequences")
+ap.add_argument("--validation-traces", default="",
+                help="use val_D from this archive for validation, including PPO seed selection")
 ap.add_argument("--models", nargs="*", default=[], help="path:group  (seeds of one variant share a group name)")
 ap.add_argument("--ensembles", nargs="*", default=[], help="name=path1,path2,...  (policy ensemble: average action probabilities)")
 ap.add_argument("--fixed_rules", default="", help="JSON of already-selected rule hyperparameters (skip tuning)")
+ap.add_argument("--tune-only", action="store_true",
+                help="save rule selections without reading or scoring test observations")
 args = ap.parse_args()
 
+def replay_episodes(source, key, horizon):
+    # True regime and parameters are unknown and unused during replay.
+    with np.load(source) as traces:
+        D = traces[key][:, :horizon]
+    return np.full((len(D), 2), np.nan), np.zeros_like(D), D
+
+
 c = Cfg(**json.loads(args.cfg)); g = Grids(c); tab = Tables(c, g)
-if args.traces:
-    tr = np.load(args.traces)
-    def mk(D):   # real traces: true regime/parameters unknown (only used by oracles / privileged critic, not here)
-        n = len(D); return np.full((n, 2), np.nan), np.zeros_like(D), D
-    val, test = mk(tr["val_D"][:, :c.T]), mk(tr["test_D"][:, :c.T])
+validation_source = args.validation_traces or args.traces
+if validation_source:
+    val = replay_episodes(validation_source, "val_D", c.T)
 else:
     val = make_sequences(c, args.n_sku, args.val_seeds, seed=101)
-    test = make_sequences(c, args.n_sku, args.test_seeds, seed=202)
+test = None
+if not args.tune_only:
+    if args.traces:
+        test = replay_episodes(args.traces, "test_D", c.T)
+    else:
+        test = make_sequences(c, args.n_sku, args.test_seeds, seed=202)
+output_dir = (Path("results") / args.tag).parent
 log = lambda *a: print(*a, flush=True)
 
 
@@ -48,7 +64,8 @@ def show(name, per, t0=None):
 
 
 # ---------------- tune the rules on validation
-log(f"[{args.tag}] cfg {json.loads(args.cfg)}  key {c.key()}  sequences val {len(val[0])} test {len(test[0])}")
+test_count = 0 if test is None else len(test[0])
+log(f"[{args.tag}] cfg {json.loads(args.cfg)}  key {c.key()}  sequences val {len(val[0])} test {test_count}")
 RULES = {
     "croston": lambda hp: (lambda n: Croston(tab, n, hp)),
     "static": lambda hp: (lambda n: StaticBayes(tab, n, hp)),
@@ -83,6 +100,13 @@ if not best:
             i = int(np.argmin(scores)); best[fam + "_ss"] = sss[i]
             log(f"  {fam:8s} (s,S) best {sss[i]} val {scores[i]:.3f}")
     log(f"  selected: {best}")
+
+if args.tune_only:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with open(f"results/{args.tag}.json", "w") as output:
+        json.dump(dict(cfg=json.loads(args.cfg), key=c.key(), selected=best, traces=validation_source), output, indent=1)
+    log(f"saved validation-only selections to results/{args.tag}.json")
+    raise SystemExit
 
 NAMES = {"croston": "Croston/SBA", "static": "Bayes-stationary", "hmm": "Bayes-HMM", "capped": "Bayes-capped"}
 log("test:")
@@ -155,7 +179,9 @@ for k, v in sorted(per_ep.items(), key=lambda kv: kv[1]["cost"].mean()):
     rows.append(row)
     log(f"  {k:44s} {row['cost']:7.3f}   vs best rule {row['gap_best']:+6.1f}% ± {row['ci_best']:.1f}   (lower on {100*row['win_rate']:.0f}% of sequences)")
 results.update(cfg=json.loads(args.cfg), key=c.key(), selected=best, best_rule=best_rule, rows=rows, traces=args.traces)
-os.makedirs("results", exist_ok=True)
+if args.validation_traces:
+    results["validation_traces"] = args.validation_traces
+output_dir.mkdir(parents=True, exist_ok=True)
 json.dump(results, open(f"results/{args.tag}.json", "w"), indent=1, default=str)
 np.savez(f"results/{args.tag}.npz", **{f"{k}__{m}": x for k, v in per_ep.items() for m, x in v.items()})
 log(f"saved results/{args.tag}.json")

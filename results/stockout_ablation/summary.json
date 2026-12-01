@@ -1,0 +1,96 @@
+{
+  "config_key": "992a3b84f3",
+  "bayes_capped": {
+    "kappa": 0.75,
+    "lookahead": 10,
+    "shift": 0,
+    "cap_multiplier": 1.0
+  },
+  "initial_on_hand": 5,
+  "n_sku": 50,
+  "runs_per_sku": 4,
+  "test_seed": 202,
+  "demand_sha256": "6d5496475a3fac37af8a9d278b8865af227be75d15f575df2cd5da24c14cb1e1",
+  "scored_days": [
+    30,
+    364
+  ],
+  "bootstrap": {
+    "unit": "SKU",
+    "draws": 10000,
+    "seed": 20261130
+  },
+  "runtime": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "metrics": {
+    "censored": {
+      "cost": 10.993671641791046,
+      "hold": 4.418597014925373,
+      "lost": 6.575074626865671,
+      "fill": 0.5954817739498245,
+      "inv": 4.418597014925373,
+      "forecast_bias": 0.0007454383139606846,
+      "forecast_mae": 0.5622923744129354,
+      "zero_inventory_days": 0.1243134328358209,
+      "sellout_with_inventory_days": 0.130044776119403
+    },
+    "exact_sale": {
+      "cost": 12.142492537313434,
+      "hold": 2.2847313432835823,
+      "lost": 9.85776119402985,
+      "fill": 0.42597972391080263,
+      "inv": 2.2847313432835823,
+      "forecast_bias": -0.679063979804494,
+      "forecast_mae": 0.8563136637788972,
+      "zero_inventory_days": 0.18550746268656718,
+      "sellout_with_inventory_days": 0.17600000000000002
+    }
+  },
+  "extra_cost_exact_sale": {
+    "percent": 10.44983817012772,
+    "ci95_percent": [
+      7.548120146526457,
+      13.422382986914874
+    ]
+  },
+  "table1_simulation_clustered_recheck": {
+    "RL-PPO-ensemble": {
+      "percent": -1.042798027630558,
+      "ci95_percent": [
+        -1.3767866219711107,
+        -0.6849229493473058
+      ]
+    },
+    "RL-PPO (seed picked on val)": {
+      "percent": -0.5218741854201232,
+      "ci95_percent": [
+        -0.9931581372848678,
+        0.009521390364372098
+      ]
+    },
+    "Bayes-HMM": {
+      "percent": 8.021032452862956,
+      "ci95_percent": [
+        6.95575557328356,
+        9.14267666085979
+      ]
+    },
+    "Bayes-stationary": {
+      "percent": 16.195477452428534,
+      "ci95_percent": [
+        14.17491034232651,
+        18.235621750356223
+      ]
+    },
+    "Croston/SBA": {
+      "percent": 35.65524806673039,
+      "ci95_percent": [
+        29.712247237471285,
+        41.554577720312224
+      ]
+    }
+  }
+}
