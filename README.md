@@ -40,10 +40,24 @@ where demand is censored.*
 
 ## Main results
 
+### Stockout likelihood and strict 2011 replay
+
+- **Matched likelihood comparison.** On the same 200 simulated item-years, using the exact-sale likelihood
+  when positive inventory sells out raises Bayes-capped's mean daily cost from 10.99 to 12.14
+  (+10.45%, paired 95% CI [7.55%, 13.42%]). Fill rate falls from 59.5% to 42.6%.
+  [Summary](results/stockout_ablation/summary.json) · [Per-item-year results](results/stockout_ablation/per_item_year.csv)
+- **Strict 2011 replay.** The selected Bayesian rule costs 5.011 per day, Croston/SBA costs 5.453
+  (+8.82%, paired 95% CI [6.34%, 11.24%]), and the PPO ensemble costs 5.012
+  (+0.02%, paired 95% CI [−0.63%, 0.68%]). Validation selected a two-day look-ahead without a
+  binding cap in the replay. The calibrated simulator reverses the order of Bayes-HMM and
+  Bayes-stationary. [Summary](results/real_strict/summary.json) · [Per-SKU results](results/real_strict/per_sku_2011.csv)
+
+### Original experiments
+
 **Table 1.** Mean daily cost on the test data. *Gap*: paired 95% confidence interval of the cost relative to
-Bayes-capped (negative = cheaper). Simulation: 200 test item-years. Real data: 176 Online Retail II items,
-1 Jan to 9 Dec 2011. *Calibrated sim.*: the same comparison on 200 item-years drawn from the simulator calibrated
-on 2010; it predicts the ranking on the real 2011 data.
+Bayes-capped (negative = cheaper). Simulation: 200 test item-years. The original historical replay conditions
+on 176 Online Retail II items with November 2011 activity. *Calibrated sim.*: the same comparison on 200
+item-years drawn from the simulator calibrated on 2010.
 
 | Policy | Sim. cost | Sim. gap | Real cost | Real gap | Calibrated sim. gap |
 |---|---:|---:|---:|---:|---:|
@@ -101,12 +115,16 @@ over the 200 test item-years: Croston/SBA drifts down (the censoring trap); the 
 ├── train.py            Trains one residual-PPO seed
 ├── evaluate.py         Tunes the rules on validation data, then tests rules, PPO seeds and ensembles (Table 1)
 ├── ablate_capped.py    Ablation of Bayes-capped (Table 2)
+├── ablate_stockout.py  Matched stockout-likelihood ablation within Bayes-capped
+├── experiment_stats.py  Paired SKU bootstrap used by both follow-up experiments
+├── real_strict_analysis.py  2010 artifact verification and 2011 replay summaries
 ├── analyze_rl.py       What the PPO ensemble learned (mean correction by season phase / belief / order gap)
 ├── real_data.py        Online Retail II -> daily demand of 176 seasonal, intermittent items
 ├── calibrate.py        Fits the simulator's demand model to 2010 by EM; writes real/cfg_real.json, real/traces.npz
 ├── scripts/
 │   ├── run_simulation.sh   Main simulated experiment, end to end
 │   ├── run_real.sh         Real-data experiment, end to end
+│   ├── run_real_strict.sh  Strict time-split replay, end to end
 │   └── make_figures.sh     All figures
 ├── figures/
 │   ├── make_figs.py        Figures 1-3 (+ results/figure_stats.json); the images are written to figures/
@@ -149,6 +167,7 @@ minute; cached in `tables/`).
 |---|---|---|---|
 | Table 1, simulation columns | `scripts/run_simulation.sh` | `results/S1.json` | ~10 min |
 | Table 2, simulation | (same script) | `results/ablation_sim.json` | ~1 min |
+| Stockout-likelihood ablation | `python ablate_stockout.py` | `results/stockout_ablation/` | ~2 s with cached cost tables |
 | PPO behaviour (Figure 3) | (same script) | `results/S1_rl_behaviour.json` | ~1 min |
 | Table 1, real-data columns | `scripts/run_real.sh` | `results/REAL_rules.json`, `results/REAL.json`, `results/REALsim.json` | ~10 min |
 | Table 2, real data | (same script) | `results/ablation_real.json` | <1 min |
@@ -157,6 +176,15 @@ minute; cached in `tables/`).
 
 Everything is seeded (common random numbers): rerunning these commands reproduces the numbers and figures
 in this README exactly.
+
+The stockout-likelihood ablation reuses the tuned Bayes-capped policy and the 200 simulation test traces.
+The two variants use the same likelihood when inventory is zero or sales are below available inventory.
+When positive inventory sells out, the comparison variant treats sales as exact demand.
+The script checks the three likelihood branches, verifies paired demand and the trajectories through their
+first sellout, and checks the original Bayes-capped results against `results/S1.npz`.
+It writes paired per-item-year metrics, a demand-forecast figure and relative cost intervals obtained by
+bootstrapping the 50 SKUs and retaining all four traces per sampled SKU. It also recomputes intervals for the
+saved Table 1 simulation comparisons under the same bootstrap.
 
 ### Training from scratch
 
@@ -337,6 +365,30 @@ The learned policy does not choose the target from scratch; it corrects Bayes-ca
 
 ## Real-data pipeline
 
+### 2010 cutoff and held-out 2011 replay
+
+The time-split rerun is available through `bash scripts/run_real_strict.sh all /path/to/online_retail_II.xlsx`.
+The `prepare`, `train` and `evaluate` stages can also be run separately. They write under `real/strict/`,
+`results/real_strict/` and `logs/real_strict/`, keeping the original replay reproducible.
+Run `train` after a new `prepare`. The published summary and per-SKU CSV are included. The inputs,
+checkpoints, logs and plots are generated locally.
+
+Raw transactions are split at 1 January 2011 before cleaning or cancellation matching. The activity
+filter, cohort, pack sizes and caps use only the pre-cutoff records. Up to 200 eligible SKUs are
+sampled with the original seed 0 and kept in the test cohort even if they have no recorded purchases
+in 2011. The 2011 cleaned transactions are historical replay outcomes.
+
+EM uses all 365 days of 2010. Rule tuning and PPO checkpoint and seed selection use the first 343
+days of 2010. The PPO models are retrained for the original six seeds and 4M-step budget. Configuration,
+rules and weights are fingerprinted before the 2011 traces are opened for evaluation. The same 2010
+selected PPO seed is used in the replay and the calibrated-simulator comparison.
+
+See `results/real_strict/summary.json` for SKU-paired bootstrap intervals and
+`results/real_strict/per_sku_2011.csv` for paired SKU outcomes.
+Run `python -m unittest discover -s tests -v` to check the cutoff and paired bootstrap on small fixtures.
+
+### Original retrospective replay
+
 Data: UCI Online Retail II, all transactions of a UK online gift wholesaler from 1 Dec 2009 to 9 Dec 2011.
 
 1. **Cleaning** (`real_data.py`). 1,067,371 order lines → 997,137 after dropping exact duplicates, cancellations
@@ -359,8 +411,9 @@ Data: UCI Online Retail II, all transactions of a UK online gift wholesaler from
 
 ![Real data](figures/fig_real.png)
 
-*Figure 4. (a) Weekly demand of the 176 selected items; 2010 is used for selection, calibration and tuning, 2011
-for testing. (b) Probability of the surge regime by day of year: fitted model and EM posterior averaged over items.*
+*Figure 4. (a) Weekly transaction volume for the 176 selected items. Calibration and tuning use 2010 traces,
+and replay uses 2011 traces. Cohort selection requires sales in November 2011. (b) Probability of the surge
+regime by day of year, with the fitted model and EM posterior averaged over items.*
 
 ---
 
@@ -458,3 +511,6 @@ No license has been chosen for the code yet; please contact the authors before r
 ## AI use
 
 We used an AI assistant (Claude, Anthropic) in this project. The authors chose the problem, formulated the research questions, and made methodological decisions, including the seasonal setting, the methods to compare, and the real-data evaluation. The AI assistant generated code, ran experiments, collected results, and assisted with LaTeX formatting. The authors reviewed and tested the code.  The authors take full responsibility for the accuracy of the code, the results, and the conclusions.
+
+ChatGPT (OpenAI) assisted with the implementation, execution and verification of the stockout-likelihood
+ablation and strict time-split replay, and with report review and LaTeX edits.

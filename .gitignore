@@ -9,6 +9,13 @@ tables/
 logs/
 results/fig_rollouts.npz
 preliminary/models/
+/real/strict/
+/results/real_strict/*
+!/results/real_strict/summary.json
+!/results/real_strict/per_sku_2011.csv
+/results/stockout_ablation/*
+!/results/stockout_ablation/summary.json
+!/results/stockout_ablation/per_item_year.csv
 
 # Raw data (download from UCI, see README)
 data_raw/

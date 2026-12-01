@@ -345,10 +345,12 @@ class Env2:
     base_kind (heuristic under a residual policy): hmm | fixed | blend | ahead."""
 
     def __init__(self, c: Cfg, g: Grids, tab: Tables, n, rng, train=False, residual=0, use_belief=True,
-                 base_kind="hmm", kappa=0.5, ell=0, W=0, comp=0, delta=0, cmult=0.0, ss_lo=0, ss_hi=0):
+                 base_kind="hmm", kappa=0.5, ell=0, W=0, comp=0, delta=0, cmult=0.0, ss_lo=0, ss_hi=0,
+                 exact_stockout_sales=False):
         self.c, self.g, self.tab, self.n, self.rng, self.train = c, g, tab, n, rng, train
         self.residual = residual
         self.use_belief = use_belief
+        self.exact_stockout_sales = exact_stockout_sales
         self.base_kind, self.kappa, self.ell, self.W = base_kind, kappa, ell, W
         self.comp = comp   # residual policy also observes the two components of the blend (fixed and look-ahead levels)
         self.delta, self.cmult = delta, cmult   # parameters of the capped base rule (base_kind "capped")
@@ -502,12 +504,13 @@ class Env2:
 
     def _belief_update(self, I_start, s):
         g = self.g
-        full = (I_start > 0) & (s < I_start)
-        cens = (I_start > 0) & (s >= I_start)
-        if full.any():
-            self.post[full] *= g.pmf_b[:, :, np.minimum(s[full], DMAX)].transpose(2, 0, 1)
-        if cens.any():
-            self.post[cens] *= 1.0 - g.cdf_b[:, :, np.minimum(I_start[cens] - 1, DMAX)].transpose(2, 0, 1)
+        in_stock = I_start > 0
+        exact = in_stock if self.exact_stockout_sales else in_stock & (s < I_start)
+        censored = in_stock & ~exact
+        if exact.any():
+            self.post[exact] *= g.pmf_b[:, :, np.minimum(s[exact], DMAX)].transpose(2, 0, 1)
+        if censored.any():
+            self.post[censored] *= 1.0 - g.cdf_b[:, :, np.minimum(I_start[censored] - 1, DMAX)].transpose(2, 0, 1)
         self.post /= np.maximum(self.post.sum((1, 2), keepdims=True), 1e-300)
 
     # ---- observation
@@ -918,5 +921,7 @@ def summarize(per):
     out = {}
     for k, v in per.items():
         v = v[~np.isnan(v)]
-        out[k] = (float(v.mean()), float(1.96 * v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else 0.0)
+        mean = float(v.mean()) if len(v) else float("nan")
+        half_width = float(1.96 * v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else 0.0
+        out[k] = (mean, half_width)
     return out

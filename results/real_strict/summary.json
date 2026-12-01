@@ -1,0 +1,294 @@
+{
+  "selection": {
+    "n_rows_raw": 1067371,
+    "n_rows_clean": 997459,
+    "n_products": 4065,
+    "n_active": 3232,
+    "n_seasonal_intermittent": 325,
+    "n_selected": 200,
+    "vol_kept_2010": 0.9358438527633394,
+    "vol_kept_2011": 0.8777531699481613,
+    "mean_daily_2010": 0.6042602739726027,
+    "mean_daily_2011": 0.5257434402332362,
+    "frac_pos_2010": 0.19034246575342464,
+    "frac_pos_2011": 0.15879008746355686,
+    "examples": [
+      "11001: ASSTD DESIGN RACING CAR PEN (pack 16)",
+      "16011: ANIMAL STICKERS (pack 24)",
+      "16012: FOOD/DRINK SPONGE STICKERS (pack 24)",
+      "20668: DISCO BALL CHRISTMAS DECORATION (pack 24)",
+      "20830: SILVER PHOTO FRAME (pack 2)",
+      "20894: HANGING BAUBLE T-LIGHT HOLDER LARGE (pack 2)",
+      "20898: VINTAGE NOTEBOOK TRAVELOGUE (pack 2)",
+      "20943: SET/6 GINGERBREAD STAR T-LIGHTS (pack 6)",
+      "20950: SET/6  ANGEL T-LIGHTS WHITE/GOLD (pack 6)",
+      "20956: PORCELAIN T-LIGHT HOLDERS ASSORTED (pack 5)",
+      "20967: GREY FLORAL FELTCRAFT SHOULDER BAG (pack 2)",
+      "20992: JAZZ HEARTS PURSE NOTEBOOK (pack 4)",
+      "21010: ETCHED GLASS BIRD TREE DECORATION (pack 12)",
+      "21016: LIGHT BIRD HOUSE TREE DECORATION (pack 3.5)",
+      "21026: SPACE OWL (pack 2)"
+    ],
+    "cutoff_exclusive": "2011-01-01",
+    "fit_raw_rows": 567942,
+    "fit_clean_rows": 518346,
+    "replay_raw_rows": 499429,
+    "replay_clean_rows": 479113,
+    "fit_matched_cancellations": 3185,
+    "replay_matched_cancellations": 2570,
+    "n_eligible_after_cap": 238,
+    "n_zero_replay_skus": 21
+  },
+  "calibration": {
+    "seasons": "243-334",
+    "p_ns": 0.013039585870860923,
+    "p_ns_in": 0.10421157880205488,
+    "p_sn": 0.3093334931693903,
+    "surge_q": 3.960229818040301,
+    "surge_mu": 4.677206019974468,
+    "r": 4.0,
+    "q_lo": 0.05437167671431341,
+    "q_hi": 0.33223243495998583,
+    "mu_lo": 1.05,
+    "mu_hi": 2.321134544623375,
+    "T": 343
+  },
+  "selected_rules": {
+    "croston": 0.05,
+    "static": 0.002,
+    "hmm": null,
+    "capped": [
+      1.0,
+      2,
+      0,
+      99.0
+    ]
+  },
+  "single_ppo_seed": 1,
+  "n_zero_scored_replay_skus": 23,
+  "bootstrap": {
+    "unit": "SKU",
+    "draws": 10000,
+    "seed": 20261130
+  },
+  "replay": {
+    "RL-PPO (seed picked on val)": {
+      "cost": 4.980974440894569,
+      "hold": 1.1213897763578273,
+      "lost": 3.8595846645367415,
+      "inv": 1.1213897763578273,
+      "fill_positive_demand": 0.3248226435809685,
+      "mean_cost_positive_demand": 5.374018519521308,
+      "mean_cost_zero_demand": 1.956243922767051,
+      "cost_gap": {
+        "percent": -0.5936156036101381,
+        "ci95_percent": [
+          -1.5819936410176825,
+          0.39224834410923787
+        ]
+      }
+    },
+    "Bayes-capped": {
+      "cost": 5.010718849840255,
+      "hold": 1.1685463258785942,
+      "lost": 3.8421725239616613,
+      "inv": 1.1685463258785942,
+      "fill_positive_demand": 0.31158180437048105,
+      "mean_cost_positive_demand": 5.401942203209328,
+      "mean_cost_zero_demand": 2.0
+    },
+    "RL-PPO-ensemble": {
+      "cost": 5.011629392971246,
+      "hold": 1.2389456869009583,
+      "lost": 3.772683706070288,
+      "inv": 1.2389456869009583,
+      "fill_positive_demand": 0.341080874764737,
+      "mean_cost_positive_demand": 5.402971065504232,
+      "mean_cost_zero_demand": 2.0,
+      "cost_gap": {
+        "percent": 0.01817190623297625,
+        "ci95_percent": [
+          -0.6284687161388234,
+          0.6811234773642354
+        ]
+      }
+    },
+    "RL-PPO-final-ensemble": {
+      "cost": 5.292523961661342,
+      "hold": 1.164408945686901,
+      "lost": 4.128115015974441,
+      "inv": 1.164408945686901,
+      "fill_positive_demand": 0.22858529446790266,
+      "mean_cost_positive_demand": 5.641396364686558,
+      "mean_cost_zero_demand": 2.60772329490207,
+      "cost_gap": {
+        "percent": 5.6240455764160675,
+        "ci95_percent": [
+          4.326618523169823,
+          7.114870852530855
+        ]
+      }
+    },
+    "Croston/SBA": {
+      "cost": 5.4526996805111825,
+      "hold": 0.7490255591054314,
+      "lost": 4.703674121405751,
+      "inv": 0.7490255591054314,
+      "fill_positive_demand": 0.18779420649416753,
+      "mean_cost_positive_demand": 5.901391671630477,
+      "mean_cost_zero_demand": 1.9997221836366161,
+      "cost_gap": {
+        "percent": 8.820707046555173,
+        "ci95_percent": [
+          6.337750987358522,
+          11.241580204677613
+        ]
+      }
+    },
+    "Bayes-HMM": {
+      "cost": 6.409808306709265,
+      "hold": 4.038242811501597,
+      "lost": 2.3715654952076677,
+      "inv": 4.038242811501597,
+      "fill_positive_demand": 0.4776424850335938,
+      "mean_cost_positive_demand": 6.982834244869226,
+      "mean_cost_zero_demand": 2.0,
+      "cost_gap": {
+        "percent": 27.92193094038022,
+        "ci95_percent": [
+          17.694185996558737,
+          39.38527511394473
+        ]
+      }
+    },
+    "Bayes-stationary": {
+      "cost": 8.488993610223643,
+      "hold": 6.000015974440894,
+      "lost": 2.4889776357827476,
+      "inv": 6.000015974440894,
+      "fill_positive_demand": 0.5532782379668676,
+      "mean_cost_positive_demand": 7.6994639085937076,
+      "mean_cost_zero_demand": 14.564939574940965,
+      "cost_gap": {
+        "percent": 69.41668180992191,
+        "ci95_percent": [
+          51.349160350660746,
+          90.75062515127237
+        ]
+      }
+    }
+  },
+  "calibrated_sim": {
+    "RL-PPO-ensemble": {
+      "cost": 6.7339776357827485,
+      "hold": 1.6232747603833866,
+      "lost": 5.110702875399361,
+      "fill": 0.3374477137798084,
+      "inv": 1.6232747603833866,
+      "cost_gap": {
+        "percent": -0.24728343177345607,
+        "ci95_percent": [
+          -0.5437260317279508,
+          0.050675393179918905
+        ]
+      }
+    },
+    "Bayes-capped": {
+      "cost": 6.750670926517572,
+      "hold": 1.6192012779552718,
+      "lost": 5.131469648562299,
+      "fill": 0.3295938977312872,
+      "inv": 1.6192012779552718
+    },
+    "RL-PPO (seed picked on val)": {
+      "cost": 6.795095846645368,
+      "hold": 1.496693290734824,
+      "lost": 5.298402555910543,
+      "fill": 0.3159408492117492,
+      "inv": 1.496693290734824,
+      "cost_gap": {
+        "percent": 0.6580815538391772,
+        "ci95_percent": [
+          0.22444181825268844,
+          1.0931409571047
+        ]
+      }
+    },
+    "Croston/SBA": {
+      "cost": 7.21,
+      "hold": 0.5071246006389777,
+      "lost": 6.702875399361022,
+      "fill": 0.15695299853280242,
+      "inv": 0.5071246006389777,
+      "cost_gap": {
+        "percent": 6.804198849008018,
+        "ci95_percent": [
+          5.153315991697572,
+          8.419887173219818
+        ]
+      }
+    },
+    "Bayes-stationary": {
+      "cost": 8.177587859424921,
+      "hold": 3.509536741214057,
+      "lost": 4.668051118210863,
+      "fill": 0.3986594933724488,
+      "inv": 3.509536741214057,
+      "cost_gap": {
+        "percent": 21.137409132212614,
+        "ci95_percent": [
+          16.34383377836253,
+          27.054681616280003
+        ]
+      }
+    },
+    "Bayes-HMM": {
+      "cost": 9.9514696485623,
+      "hold": 6.823194888178914,
+      "lost": 3.1282747603833867,
+      "fill": 0.5632213459774913,
+      "inv": 6.823194888178914,
+      "cost_gap": {
+        "percent": 47.414527487505666,
+        "ci95_percent": [
+          41.06628964731257,
+          53.82152415540993
+        ]
+      }
+    }
+  },
+  "replenishment_ablation": [
+    {
+      "name": "Bayes-HMM",
+      "cost": 6.409808306709265,
+      "change_vs_hmm": 0.0,
+      "ci": 0.0,
+      "fill": 0.4227135992547304,
+      "inv": 4.038242811501597
+    },
+    {
+      "name": "look-ahead only",
+      "cost": 5.010718849840255,
+      "change_vs_hmm": -21.827321347575353,
+      "ci": 8.16881865620482,
+      "fill": 0.2757498968678757,
+      "inv": 1.1685463258785942
+    },
+    {
+      "name": "cap only",
+      "cost": 6.409808306709265,
+      "change_vs_hmm": 0.0,
+      "ci": 0.0,
+      "fill": 0.4227135992547304,
+      "inv": 4.038242811501597
+    },
+    {
+      "name": "Bayes-capped (all three)",
+      "cost": 5.010718849840255,
+      "change_vs_hmm": -21.827321347575353,
+      "ci": 8.16881865620482,
+      "fill": 0.2757498968678757,
+      "inv": 1.1685463258785942
+    }
+  ]
+}
